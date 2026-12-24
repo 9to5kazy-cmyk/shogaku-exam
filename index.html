@@ -94,7 +94,7 @@
             </span>
             <h1 class="text-xl sm:text-2xl font-bold tracking-tight">少額短期保険募集人試験 CBT対策</h1>
             <p class="text-blue-100 text-sm">
-              本番形式の模擬試験から、分野別の○×・語群選択ドリル、弱点克服までブラウザだけで完結できます。
+              本番形式の模擬試験から、分野別の○×ドリル、弱点克服までブラウザだけで完結できます。
             </p>
           </div>
           <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
@@ -136,14 +136,14 @@
             </div>
             <h2 class="font-bold text-slate-800 text-base">模擬試験モード</h2>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-              全分野からランダム抽出し、本番と同じ60分カウントダウンで挑戦。終了後に一括採点します。
+              選んだ設問数を必ずその数通りにランダム出題します。終了後にまとめて採点します。
             </p>
           </div>
           <div class="mt-4 space-y-2">
             <select id="mock-count" class="w-full text-sm rounded-xl border border-slate-200 px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="50">本番比率シミュレーション（収録上限）</option>
-              <option value="20" selected>ハーフ模試（20問・約24分）</option>
-              <option value="10">クイック模試（10問・約12分）</option>
+              <option value="50">本番想定（50問・60分）</option>
+              <option value="20" selected>ハーフ模試（20問・24分）</option>
+              <option value="10">クイック模試（10問・12分）</option>
             </select>
             <button type="button" onclick="startMockExam()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition shadow-sm">
               模擬試験を開始
@@ -160,7 +160,7 @@
             </div>
             <h2 class="font-bold text-slate-800 text-base">弱点克服モード</h2>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-              直近で間違えた問題や「要復習（ブックマーク）」を付けた問題だけを集中的に演習します。
+              直近で間違えた問題や「要復習」を付けた問題だけを集中的に演習します。
             </p>
             <div class="mt-3 flex gap-2 text-xs">
               <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">誤答: <span id="stat-wrong-count">0</span>問</span>
@@ -204,7 +204,7 @@
       <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-slate-800 text-base">分野別ドリル</h2>
-          <span class="text-xs text-slate-500">サンプル収録：各分野から出題</span>
+          <span class="text-xs text-slate-500">PDF正誤問題（計60問収録）</span>
         </div>
         <div id="category-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </section>
@@ -215,7 +215,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <span id="quiz-mode-badge" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700">ドリル</span>
-          <span id="quiz-progress-text" class="ml-2 text-sm font-bold text-slate-700">1 / 5</span>
+          <span id="quiz-progress-text" class="ml-2 text-sm font-bold text-slate-700">1 / 10</span>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="bookmark-btn" onclick="toggleBookmark()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition">
@@ -284,7 +284,7 @@
         <button type="button" onclick="closeModal('data-modal')" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
       </div>
       <p class="text-xs text-slate-500 leading-relaxed">
-        回答履歴・誤答・要復習はブラウザの localStorage に保存されます。JSONでバックアップや復元が可能です。
+        回答履歴・誤答・要復習はブラウザの localStorage に保存されます。JSONでバックアップや復元ができます。
       </p>
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" onclick="exportData()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
@@ -302,27 +302,92 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'shogaku_exam_state_v1';
+    const STORAGE_KEY = 'shogaku_exam_state_v2';
 
     const CATEGORIES = [
-      '1. 基礎知識',
-      '2. 少額短期保険',
+      '1. 保険の基礎知識',
+      '2. 少額短期保険業',
       '3. コンプライアンス',
-      '4. 隣接業界',
-      '5. 周辺知識'
+      '4. 隣接業界の保険商品のしくみ',
+      '5. 保険の周辺知識'
     ];
 
+    // PDF（K-304 Ver.11）正誤問題ベース・意味を変えず少し柔らかい表現に調整
     const QUESTIONS = [
-      { id: 'q1', category: '1. 基礎知識', q: '保険制度における「大数の法則」は、多数の同質なリスクを集めることで損害発生率の予測精度を高める考え方である。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '多数の対象を集めることで統計的な予測が安定する基本的な考え方です。' },
-      { id: 'q2', category: '1. 基礎知識', q: '「収支相等の原則」とは、保険料収入の総額と保険金支払・事業費の総額が長期的に均衡すべきとする原則である。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '保険数理の基本原則の一つです。' },
-      { id: 'q3', category: '2. 少額短期保険', q: '少額短期保険業は、保険業法上の免許制ではなく登録制である。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '少額短期保険業者は内閣総理大臣の登録を受けて事業を行います。' },
-      { id: 'q4', category: '2. 少額短期保険', q: '少額短期保険の保険期間には原則として上限が設けられている。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '商品区分に応じた保険期間の上限規定があります。' },
-      { id: 'q5', category: '3. コンプライアンス', q: '募集人が顧客に対して、重要事項の説明を省略して契約締結を急がせることは原則として認められる。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '契約締結時の重要事項説明や注意喚起情報の提供は不可欠です。' },
-      { id: 'q6', category: '3. コンプライアンス', q: '顧客の誤解を招くおそれのある比較広告や断定的表現は控える必要がある。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '適正な表示・広告規制の観点から注意が必要です。' },
-      { id: 'q7', category: '3. コンプライアンス', q: '告知義務違反に関する説明は、契約者が不利益を被らないよう適切に行う必要がある。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '告知の重要性と解除要件について正しく案内します。' },
-      { id: 'q8', category: '4. 隣接業界', q: '金融商品取引法や割賦販売法など、関連法規の趣旨を踏まえた顧客対応が求められる。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '他業法との境界や連携ルールを意識する必要があります。' },
-      { id: 'q9', category: '5. 周辺知識', q: '個人情報の取得・利用にあたっては、利用目的を特定し適切に管理する必要がある。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '個人情報保護法の基本原則です。' },
-      { id: 'q10', category: '5. 周辺知識', q: '反社会的勢力による被害防止のため、社内規程や確認体制を整えることは重要である。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'コンプライアンス体制の根幹に関わる事項です。' }
+      { id: 'b1-1', category: '1. 保険の基礎知識', q: '火災で焼失した家の建て替え中に仮住まいを借りるなど、モノの損害に伴って出る余分な出費（費用リスク）は、「賠償責任リスク」の仲間とされています。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '費用リスクは賠償責任リスクではなく、費用に関するリスクとして整理されます。' },
+      { id: 'b1-2', category: '1. 保険の基礎知識', q: '建て替え中の仮住まい費用のような費用リスクは、人のケガや病気に関わる「人的リスク」に含まれます。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '費用リスクは人的リスクとは区別されます。' },
+      { id: 'b1-3', category: '1. 保険の基礎知識', q: 'お店や工場が火事で長く休業して利益が減ってしまう休業リスクは、「物的リスク」に含まれると考えられています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です（テキストp.3参照）。' },
+      { id: 'b1-4', category: '1. 保険の基礎知識', q: '人的リスクとは、家族の亡くなることやケガ・病気、労災による死傷などで、家計や会社が経済的な損をする可能性のことです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '人に関わるリスクの基本的な説明です。' },
+      { id: 'b1-5', category: '1. 保険の基礎知識', q: '保険は「ひとりはみんなのために、みんなはひとりのために」という助け合いの気持ちで成り立っています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '相互扶助の考え方です。' },
+      { id: 'b1-6', category: '1. 保険の基礎知識', q: '一人ひとりには偶然の事故でも、たくさん集めると全体の損が確率的に読めるという仕組みを「収支相等の原則」といいます。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '大量観察による予測は「大数の法則」の考え方です。' },
+      { id: 'b1-7', category: '1. 保険の基礎知識', q: '保険料は、会社の収入と支出の合計が合うように決められ、さらに人や対象のリスクの大きさに応じて計算されます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b1-8', category: '1. 保険の基礎知識', q: '「公平の原則」では、統計をもとに料率を決め、リスクの度合いに見合った保険料になるよう工夫されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'リスクに応じた負担の公平性を保つ原則です。' },
+      { id: 'b1-9', category: '1. 保険の基礎知識', q: '保険契約は合意で成り立ちますが、実際には申込書を出して、保険会社側が引き受けを承諾することで成立します。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '申込と承諾によって契約が成立します。' },
+      { id: 'b1-10', category: '1. 保険の基礎知識', q: 'リスクが増えたときに、保険会社が契約者へ追加請求を知らせる義務を「通知義務」と呼びます。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '危険の変更・増加を知らせるのは原則として契約者・被保険者側の義務です。' },
+      { id: 'b1-11', category: '1. 保険の基礎知識', q: '保険約款は、保険法の強行規定に反しない範囲であれば、保険法より先に適用されます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '強行規定に反しない限り約款が優先します。' },
+      { id: 'b1-12', category: '1. 保険の基礎知識', q: '契約者や被保険者が、わざとや重大なミスで告知しなかった場合でも、「告知義務違反」にはならないとされています。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '故意または重大な過失による不告知・不実告知は告知義務違反にあたります。' },
+      { id: 'b1-13', category: '1. 保険の基礎知識', q: '保険料とは、事故などが起きたときに受取人へ支払われるお金の割合（料率）のことを指します。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '支払われるお金は保険金・給付金であり、契約者が払い込むのが保険料です。' },
+      { id: 'b1-14', category: '1. 保険の基礎知識', q: '特約は、普通保険約款の内容を調整して補償を変えたり分割払いにしたりするもので、普通約款より優先して使われます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '特約は普通保険約款に優先して適用されます。' },
+
+      { id: 'b2-1', category: '2. 少額短期保険業', q: '少額短期保険業は、保険期間が1年以内の政令で決めた期間内で、金額も1,000万円以下の保険だけを引き受ける事業です。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '保険期間は区分により1年または2年以内と定められています。' },
+      { id: 'b2-2', category: '2. 少額短期保険業', q: '少額短期保険業者になるには、内閣総理大臣の「認可」を受けることが必要です。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '認可ではなく「登録」が必要です。' },
+      { id: 'b2-3', category: '2. 少額短期保険業', q: '少額短期保険業は、ほかの業種との兼業が原則として認められています。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '原則として専業が求められます。' },
+      { id: 'b2-4', category: '2. 少額短期保険業', q: '少額短期保険募集人とは、業者の役員・使用人や委託・再委託先などで、契約の代理や媒介を行う人のことです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b2-5', category: '2. 少額短期保険業', q: '少額短期保険業者の資産運用については、特に決まった制限はありません。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '健全性確保のため運用方法に制限があります。' },
+      { id: 'b2-6', category: '2. 少額短期保険業', q: '専業が基本ですが、関連業務として内閣府令で定める業務を行うときは、内閣総理大臣の承認が必要です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b2-7', category: '2. 少額短期保険業', q: '金融庁の監督指針では、適法性や透明性がしっかり求められています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b2-8', category: '2. 少額短期保険業', q: '1契約者あたりの死亡保険金（傷害死亡を除く）の上限は300万円と決められています。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '被保険者単位の区分ごとの上限規定を確認しましょう。' },
+      { id: 'b2-9', category: '2. 少額短期保険業', q: '発生率が低いと見込まれる個人の日常生活の賠償責任保険（自動車除く）は、別枠で2,000万円まで引き受けられます。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '低発生率保険の上限は1,000万円です。' },
+      { id: 'b2-11', category: '2. 少額短期保険業', q: '傷害疾病保険（重度障害・特定重度障害を除く）の保険金額の上限は80万円とされています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b2-15', category: '2. 少額短期保険業', q: '少額短期保険業では、生保・損保と違い、積立型の保険や個人年金保険は引き受けられません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '掛け捨て・短期保障が基本のため引き受けられません。' },
+
+      { id: 'b3-1', category: '3. コンプライアンス', q: '募集人の基本は、業者のために契約の代理や媒介を行い、さまざまな保険をお客様へ届けることです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-3', category: '3. コンプライアンス', q: '委託を受けた募集人の業務や権利・義務は、業者と交わす「普通保険約款」に書かれています。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '委託契約書に定められます。' },
+      { id: 'b3-4', category: '3. コンプライアンス', q: '少額短期保険募集人は、保険料を受け取る業務を行うことはできません。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '権限や委託内容に応じて受領業務を行うことがあります。' },
+      { id: 'b3-6', category: '3. コンプライアンス', q: '満足度を高めるため、販売やアフターフォローを通じて、頼れるアドバイザーを目指すことが大切です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-7', category: '3. コンプライアンス', q: 'ライフイベントに合わせて提案すべきですが、お客様が気づいていないリスクについては勧めないようにします。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '気づいていないリスクも含め、ニーズに合った提案が必要です。' },
+      { id: 'b3-8', category: '3. コンプライアンス', q: '業務に関係があるかないかにかかわらず、反社会的勢力とは関わらないようにしなければなりません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-9', category: '3. コンプライアンス', q: '期間中に契約者・被保険者・受取人が反社会的勢力になった場合、解除となり、それ以降の事故には保険金が出ません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '暴力団排除条項に基づく対応です。' },
+      { id: 'b3-10', category: '3. コンプライアンス', q: '保険業法は、保険会社や少額短期保険業者、そして募集に関する監督の基本となる法律です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-12', category: '3. コンプライアンス', q: '必要な登録や届出をせずに募集を行うと、無登録・無届募集となり罰則の対象になります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-13', category: '3. コンプライアンス', q: '特定少額短期保険募集人を除き、募集を行う場合は内閣総理大臣の登録を受ける必要があります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-17', category: '3. コンプライアンス', q: '代理する権限を持つ募集人には、告知を受ける権限（告知受領権）があります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-18', category: '3. コンプライアンス', q: '電話やネットなど非対面であれば、情報提供や加入の働きかけをしても募集行為にはあたりません。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: '非対面でも募集行為に該当し得ます。' },
+      { id: 'b3-20', category: '3. コンプライアンス', q: '加入を勧めるために、パンフレットや契約概要・注意喚起情報を説明して渡すことは募集行為にあたります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-22', category: '3. コンプライアンス', q: '比較サイトなどで、業者や募集人からの情報をそのまま載せるだけの行為は募集関連行為にあたります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-24', category: '3. コンプライアンス', q: '指示を受けてチラシを配るだけの作業は、募集行為にも募集関連行為にもあたらないとされています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-26', category: '3. コンプライアンス', q: '情報提供義務とは、契約や加入を判断できるよう、必要な情報をしっかり届けることです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-30', category: '3. コンプライアンス', q: '意向把握では、希望を聞き、プランを提案して対応関係を説明し、最終意向との違いまで確かめます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-31', category: '3. コンプライアンス', q: '把握する「顧客の意向に関する情報」には、保険料や保険金額の希望範囲が含まれます。', choices: ['○（正しい）', '×（誤り）'], answer: 1, exp: 'PDFの解答は×です（テキストp.46参照）。' },
+      { id: 'b3-40', category: '3. コンプライアンス', q: 'ウソを伝えたり、判断に関わる大事なことを説明せずに勧めたりすることは禁止されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-42', category: '3. コンプライアンス', q: '不利益を説明せずに今ある契約をなくし、新しい契約へ乗り換えさせることは禁止されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-43', category: '3. コンプライアンス', q: '契約してもらうために、高額な商品券を渡すような行き過ぎたサービスは禁止されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '特別利益の提供にあたります。' },
+      { id: 'b3-44', category: '3. コンプライアンス', q: '根拠のない「業界No.1」といった表現を使うことは禁止されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '虚偽・誤解を招く表示は禁止です。' },
+      { id: 'b3-46', category: '3. コンプライアンス', q: '対象となる商品の値引きを条件にして保険を勧めることは禁止されています。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-48', category: '3. コンプライアンス', q: 'ご高齢の方だけでなく、どなたに対しても検討に十分な時間をとるようにしましょう。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-50', category: '3. コンプライアンス', q: '電話リレーサービス経由で聴覚障がいのある方から連絡が来ても、通常の電話と同じように対応します。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-52', category: '3. コンプライアンス', q: '消費者契約法では、勧誘を告げず帰りにくい場所へ連れて行く行為などで契約を取り消せる場合があります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-54', category: '3. コンプライアンス', q: '本人確認で1点だけで足りるのは顔写真付き書類が基本で、写真なしの場合は複数で確認します。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-55', category: '3. コンプライアンス', q: '個人契約で保険期間が1年以下のものは、クーリング・オフの対象になりません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'クーリング・オフは原則1年超が対象です。' },
+      { id: 'b3-56', category: '3. コンプライアンス', q: '契約者自身が指定した喫茶店やロビーなどで申し込んだ契約は、クーリング・オフの対象外です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-59', category: '3. コンプライアンス', q: '内閣総理大臣は、取引先や委託先に対しても立ち入り検査を行うことができます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-62', category: '3. コンプライアンス', q: '勧誘で誤認させたり困惑させたりして契約させた場合、消費者は契約を取り消せます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '消費者契約法の規定です。' },
+      { id: 'b3-65', category: '3. コンプライアンス', q: '個人データを使う必要がなくなったら、遅滞なく消去するよう努める必要があります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b3-69', category: '3. コンプライアンス', q: '道徳的リスクとは、保険を悪用して不正に利益を得ようとする動きに関わる危険のことです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'モラルリスクの説明です。' },
+
+      { id: 'b4-1', category: '4. 隣接業界の保険商品のしくみ', q: '養老保険は保障と貯蓄の両面があり、満期でも死亡でも同じ額の保険金が支払われます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-5', category: '4. 隣接業界の保険商品のしくみ', q: '生命保険で、契約者がわざと被保険者を亡くさせた場合、保険金は支払われません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-8', category: '4. 隣接業界の保険商品のしくみ', q: '住宅総合保険では、家財の盗難による損害も補償の対象になります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-9', category: '4. 隣接業界の保険商品のしくみ', q: '住宅火災保険では、家財の盗難による損害は補償されません。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-12', category: '4. 隣接業界の保険商品のしくみ', q: '自動車保険で、他人の車や家を壊したときの損害に備えるのは対物賠償保険です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-16', category: '4. 隣接業界の保険商品のしくみ', q: '介護保険は、機能障害や認知症などで一定の介護が必要になったときに備える保険です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b4-17', category: '4. 隣接業界の保険商品のしくみ', q: 'がん保険には、5年・10年などの定期タイプと、一生涯続く終身タイプがあります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+
+      { id: 'b5-4', category: '5. 保険の周辺知識', q: '不注意による火事で隣家へ燃え移った場合、民法より先に失火責任法が適用されます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: '重過失がない限り失火責任法が適用されます。' },
+      { id: 'b5-6', category: '5. 保険の周辺知識', q: '代襲相続とは、相続人となるはずだった子や兄弟姉妹が先に亡くなった場合などに、その下の世代が引き継ぐ仕組みです。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b5-11', category: '5. 保険の周辺知識', q: '生きている間に自分の財産をタダでほかの人にあげることを「贈与」といいます。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b5-13', category: '5. 周辺知識', q: '傷害疾病定額保険の後遺障害・入院・通院保険金は、原則として非課税になります。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' },
+      { id: 'b5-16', category: '5. 保険の周辺知識', q: '共済事業は、協同組合などの団体が組合員の福利厚生のために保険の仕組みで行う保障事業です。', choices: ['○（正しい）', '×（誤り）'], answer: 0, exp: 'PDFの解答は○です。' }
     ];
 
     function loadState() {
@@ -445,6 +510,11 @@
       showView('home');
     }
 
+    function pickExactCount(pool, count) {
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count);
+    }
+
     function startSession(title, list, isMock, seconds = 0) {
       if (!list.length) {
         showToast('対象の問題がありません');
@@ -468,10 +538,9 @@
 
     function startMockExam() {
       const requested = Number(document.getElementById('mock-count').value) || 20;
-      const shuffled = [...QUESTIONS].sort(() => Math.random() - 0.5);
-      const list = shuffled.slice(0, Math.min(requested, shuffled.length));
+      const list = pickExactCount(QUESTIONS, requested);
       const sec = requested === 50 ? 3600 : requested === 20 ? 1440 : 720;
-      startSession('模擬試験モード', list, true, sec);
+      startSession(`模擬試験モード（${list.length}問）`, list, true, sec);
     }
 
     function startCategoryDrill(category) {
@@ -581,13 +650,14 @@
         listEl.appendChild(card);
       });
 
-      const score = Math.round((correct / session.questions.length) * 100);
+      const total = session.questions.length;
+      const score = Math.round((correct / total) * 100);
       if (session.isMock) {
-        state.lastScore = { score, correct, total: session.questions.length, date: Date.now() };
+        state.lastScore = { score, correct, total, date: Date.now() };
         saveState();
       }
       document.getElementById('result-score').textContent = `${score}点`;
-      document.getElementById('result-summary').textContent = `${session.title}：${correct} / ${session.questions.length} 問正解`;
+      document.getElementById('result-summary').textContent = `${session.title}：${correct} / ${total} 問正解`;
       showView('result');
     }
 
